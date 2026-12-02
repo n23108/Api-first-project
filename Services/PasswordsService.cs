@@ -30,6 +30,7 @@ namespace Services
             var result = Core.EvaluatePassword(password);
             int score = result.Score;
 
+            //The assignment asks to read the password strength threshold from the config (appsettings) with IConfiguration, not to compare .Score with a number written in the code
             if (score < 2)
             {
                 return new PasswordResult

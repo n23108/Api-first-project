@@ -1,64 +1,49 @@
 ﻿using Entities;
+using DTOs;
 using System.Text.Json;
-
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using AutoMapper;
 namespace Repositories
 {
     public class UserRepository : IUserRepository
     {
-        private static readonly string FilePath = "../Repositories/User.txt";
-        private static readonly JsonSerializerOptions ReadOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
+        private readonly ManagementDbContext _mdc;
 
-        public User AddUser(User user)
+        private readonly IMapper _mapper;
+        public UserRepository(ManagementDbContext mdc,IMapper mapper)
         {
-            int numberOfUsers = System.IO.File.ReadLines(FilePath).Count();
-            user.Id = numberOfUsers + 1;
-            string userJson = JsonSerializer.Serialize(user);
-            System.IO.File.AppendAllText(FilePath, userJson + Environment.NewLine);
-            return user;
+            _mdc = mdc;
+            _mapper = mapper;
+        }
+        public async Task AddUser(UserRequestDto user)         
+        {
+            var userExists =_mapper.Map<UserRequestDto, User>(user);
+            await _mdc.Users.AddAsync(userExists);
+            await _mdc.SaveChangesAsync();
         }
 
-        public User GetUser(LoginUser loginUser)
+        public async Task<UserResponseDto> GetUser(LoginUser loginUser)
         {
-            using (StreamReader reader = System.IO.File.OpenText(FilePath))
-            {
-                string? currentUserInFile;
-                while ((currentUserInFile = reader.ReadLine()) != null)
-                {
-                    User user = JsonSerializer.Deserialize<User>(currentUserInFile, ReadOptions);
-                    if (user.UserName == loginUser.UserName && user.Password == loginUser.Password)
-                        return user;
-                }
-            }
-            return null;
+            
+            var user = await _mdc.Users.FirstOrDefaultAsync(u => u.UserName == loginUser.UserName && u.Password == loginUser.Password);
+            var userDetails = _mapper.Map<User, UserResponseDto>(user);
+            return userDetails;
         }
 
-        public void UpdateUser(int id, User updateUserDetails)
+        public async Task UpdateUser(int id, UserRequestDto updateUserDetails)
         {
-            string textToReplace = string.Empty;
-            using (StreamReader reader = System.IO.File.OpenText(FilePath))
+            var userExists =_mapper.Map<UserRequestDto, User>(updateUserDetails);
+            var user = await _mdc.Users.FirstOrDefaultAsync(u => u.Id == id);
+            if (user != null)
             {
-                string currentUserInFile;
-                while ((currentUserInFile = reader.ReadLine()) != null)
-                {
-                    User user = JsonSerializer.Deserialize<User>(currentUserInFile, ReadOptions);
-                    if (user.Id == id)
-                    {
-                        textToReplace = currentUserInFile;
-                        break;
-                    }
-                }
-            }
-
-            if (textToReplace != string.Empty)
-            {
-                updateUserDetails.Id = id;
-                string text = System.IO.File.ReadAllText(FilePath);
-                text = text.Replace(textToReplace, JsonSerializer.Serialize(updateUserDetails));
-                System.IO.File.WriteAllText(FilePath, text);
+                user.UserName = userExists.UserName;
+                user.Password = userExists.Password;
+                user.FirstName = userExists.FirstName;
+                user.LastName = userExists.LastName;
+                await _mdc.SaveChangesAsync();
             }
         }
     }
 }
+

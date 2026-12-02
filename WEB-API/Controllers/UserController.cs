@@ -1,4 +1,5 @@
-﻿using Entities;
+﻿using DTOs;
+using Entities;
 using Microsoft.AspNetCore.Mvc;
 using Services;
 
@@ -32,7 +33,7 @@ namespace WEB_API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<User>> Post([FromBody] User user)
+        public async Task<ActionResult<UserRequestDto>> Post([FromBody] UserRequestDto user)
         {
             var result = _passwordsService.EvaluatePassword(user.Password);
             if (!result.IsValid)
@@ -45,7 +46,7 @@ namespace WEB_API.Controllers
         }
 
         [HttpPost("Login")]
-        public async Task<ActionResult<User>> PostLog([FromBody] LoginUser loginUser)
+        public async Task<ActionResult<UserResponseDto>> PostLog([FromBody] LoginUser loginUser)
         {
             var user = await _usersService.GetUser(loginUser);
             if (user == null)
@@ -58,7 +59,7 @@ namespace WEB_API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, [FromBody] User userToUpdate)
+        public async Task<IActionResult> Put(int id, [FromBody] UserRequestDto userToUpdate)
         {
             var result = _passwordsService.EvaluatePassword(userToUpdate.Password);
             if (!result.IsValid)

@@ -1,11 +1,12 @@
-﻿using Entities;
+﻿using DTOs;
+using Entities;
 
 namespace Repositories
 {
     public interface IUserRepository
     {
-        User AddUser(User user);
-        User GetUser(LoginUser loginUser);
-        void UpdateUser(int id, User updateUserDetails);
+        Task AddUser(UserRequestDto user);
+        Task<UserResponseDto> GetUser(LoginUser loginUser);
+        Task UpdateUser(int id, UserRequestDto updateUserDetails);
     }
 }

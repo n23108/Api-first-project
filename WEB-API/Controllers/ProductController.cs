@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Entities;
+using DTOs;
 using Services;
 namespace WEB_API.Controllers
 {
@@ -14,7 +14,7 @@ namespace WEB_API.Controllers
         }
         // GET: api/<ProductController>
         [HttpGet]
-        public async Task<List<Product>> Get(
+        public async Task<List<ProductsDto>> Get(
                 [FromQuery] int position,
                 [FromQuery] int skip,
                 [FromQuery] string? desc,

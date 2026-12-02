@@ -1,13 +1,19 @@
 <Solution>
-  <Project Path="Entities/Entities.csproj" Id="81dab656-8af6-4baa-832c-2376e0f4351f" />
+  <Project Path="DTOs/DTOs.csproj" Id="f5a0e318-d195-4fba-94a6-9fc3cc76196b" />
+  <Project Path="Entities/Entities.csproj" Id="81dab656-8af6-4baa-832c-2376e0f4351f">
+    <BuildDependency Project="DTOs/DTOs.csproj" />
+  </Project>
   <Project Path="Repositories/Repositories.csproj" Id="588302bb-0a09-4251-92a2-4cd51d556ab9">
+    <BuildDependency Project="DTOs/DTOs.csproj" />
     <BuildDependency Project="Entities/Entities.csproj" />
   </Project>
   <Project Path="services/services.csproj" Id="5cd95b0e-5247-482a-8fa7-6e1388638303">
+    <BuildDependency Project="DTOs/DTOs.csproj" />
     <BuildDependency Project="Entities/Entities.csproj" />
     <BuildDependency Project="Repositories/Repositories.csproj" />
   </Project>
   <Project Path="WEB-API/WEB-API.csproj">
+    <BuildDependency Project="DTOs/DTOs.csproj" />
     <BuildDependency Project="Entities/Entities.csproj" />
     <BuildDependency Project="services/services.csproj" />
   </Project>

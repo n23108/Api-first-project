@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Services;
 using Entities;
+using DTOs;
+
 using System.Threading.Tasks;
 using System.Collections.Generic;  
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
@@ -20,14 +22,14 @@ namespace WEB_API.Controllers
 
         // GET: api/<OrdersController>
         [HttpGet]
-        public async Task<IEnumerable<Order>> Get()
+        public async Task<IEnumerable<OrdersDto>> Get()
         {
             return await _ordersService.GetAllOrders();
         }
 
         // GET api/<OrdersController>/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Order>> Get(int id)
+        public async Task<ActionResult<OrdersDto>> Get(int id)
         {
             var order = await _ordersService.GetOrder(id);
             if (order == null)
@@ -39,7 +41,7 @@ namespace WEB_API.Controllers
 
         // POST api/<OrdersController>
         [HttpPost]
-        public async Task<ActionResult<Order>> Post([FromBody] Order order)
+        public async Task<ActionResult<OrdersDto>> Post([FromBody] OrdersDto order)
         {
             await _ordersService.AddOrder(order);
             return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
@@ -49,19 +51,19 @@ namespace WEB_API.Controllers
 
         // PUT api/<OrdersController>/5
         [HttpPut("{id}")]
-        public async   Task<IActionResult>  Put(int id, [FromBody] string value)
+        public async   Task<IActionResult>  Put(int id, [FromBody] OrdersDto value)
         {
             var existingOrder = await _ordersService.GetOrder(id);
             if (existingOrder == null)
             {
                 return NotFound();
             }
-            var updatedOrderDetails = System.Text.Json.JsonSerializer.Deserialize<Order>(value);
-            if (updatedOrderDetails == null)
+            
+            if (value == null)
             {
                 return BadRequest("Invalid order data.");
             }
-            await _ordersService.UpdateOrder(id, updatedOrderDetails);
+            await _ordersService.UpdateOrder(id, value);
             return NoContent();
         }
 

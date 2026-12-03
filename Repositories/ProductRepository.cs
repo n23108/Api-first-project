@@ -41,6 +41,7 @@ namespace Repositories
             var productDto = _mapper.Map<Product, ProductsDto>(product);
             return productDto;
         }
+        //The assignment asks the product search to be paged with Skip and Take, and to return the total count with CountAsync
         public async Task<List<ProductsDto>> GetAllProducts(int position, int skip, string? desc,
             int?[] categoryIds, int minPrice, int maxPrice)
         {

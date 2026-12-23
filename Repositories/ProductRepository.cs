@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+//This using isn't used in this file: you can remove it
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Repositories
@@ -41,6 +42,7 @@ namespace Repositories
             var productDto = _mapper.Map<Product, ProductsDto>(product);
             return productDto;
         }
+        //The assignment asks for a product search with LINQ: filter by description, minimum and maximum price and category ids, page with Skip and Take, and return the total count with CountAsync
         public async Task<List<ProductsDto>> GetAllProducts(int position, int skip, string? desc,
             int?[] categoryIds, int minPrice, int maxPrice)
         {

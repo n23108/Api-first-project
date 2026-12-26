@@ -1,11 +1,15 @@
 ﻿using DTOs;
+
 namespace Repositories
 {
     public interface IProductRepository
     {
-        Task AddProduct(ProductsDto product);
-        Task<ProductsDto> GetProduct(int id);
-        Task<List<ProductsDto>> GetAllProducts(int position, int skip, string? desc, int?[] categoryIds, int minPrice, int maxPrice);
-        Task UpdateProduct(int id, ProductsDto updateProductDetails);
+        Task<PagedResult<ProductsDto>> GetProducts(ProductSearchQuery query);
+        Task<ProductsDto?> GetProduct(int id);
+        Task<IReadOnlyDictionary<int, decimal>> GetPrices(IEnumerable<int> productIds);
+        Task<bool> IsInAnyOrder(int id);
+        Task<ProductsDto> AddProduct(ProductsDto newProduct);
+        Task<bool> UpdateProduct(int id, ProductsDto updatedProduct);
+        Task<bool> DeleteProduct(int id);
     }
 }

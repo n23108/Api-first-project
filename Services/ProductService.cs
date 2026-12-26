@@ -1,40 +1,56 @@
 ﻿using DTOs;
 using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Services
 {
     public class ProductService : IProductService
     {
         private readonly IProductRepository _productRepository;
+        private readonly ICategoriesRepository _categoriesRepository;
 
-        public ProductService(IProductRepository productRepository)
+        public ProductService(IProductRepository productRepository, ICategoriesRepository categoriesRepository)
         {
             _productRepository = productRepository;
+            _categoriesRepository = categoriesRepository;
         }
 
-        public Task AddProduct(ProductsDto product)
+        public Task<PagedResult<ProductsDto>> GetProducts(ProductSearchQuery query) => _productRepository.GetProducts(query);
+
+        public Task<ProductsDto?> GetProduct(int id) => _productRepository.GetProduct(id);
+
+        public async Task<ServiceResult<ProductsDto>> AddProduct(ProductsDto newProduct)
         {
-            return _productRepository.AddProduct(product);
+            if (!await _categoriesRepository.CategoryExists(newProduct.CategoryId))
+            {
+                return ServiceResult<ProductsDto>.Invalid(UnknownCategoryError(newProduct.CategoryId));
+            }
+
+            var createdProduct = await _productRepository.AddProduct(newProduct);
+            return ServiceResult<ProductsDto>.Success(createdProduct);
         }
 
-        public Task<ProductsDto> GetProduct(int id)
+        public async Task<ServiceResult> UpdateProduct(int id, ProductsDto updatedProduct)
         {
-            return _productRepository.GetProduct(id);
+            if (!await _categoriesRepository.CategoryExists(updatedProduct.CategoryId))
+            {
+                return ServiceResult.Invalid(UnknownCategoryError(updatedProduct.CategoryId));
+            }
+
+            var wasUpdated = await _productRepository.UpdateProduct(id, updatedProduct);
+            return wasUpdated ? ServiceResult.Success() : ServiceResult.NotFound();
         }
 
-        public Task<List<ProductsDto>> GetAllProducts(int position, int skip, string? desc, int?[] categoryIds, int minPrice, int maxPrice)
+        public async Task<ServiceResult> DeleteProduct(int id)
         {
-            return _productRepository.GetAllProducts(position, skip, desc, categoryIds,minPrice,maxPrice);
+            if (await _productRepository.IsInAnyOrder(id))
+            {
+                return ServiceResult.Conflict("The product is part of an existing order.");
+            }
+
+            var wasDeleted = await _productRepository.DeleteProduct(id);
+            return wasDeleted ? ServiceResult.Success() : ServiceResult.NotFound();
         }
 
-        public Task UpdateProduct(int id, ProductsDto updateProductDetails)
-        {
-            return _productRepository.UpdateProduct(id, updateProductDetails);
-        }
+        private static string UnknownCategoryError(int categoryId) => $"Category {categoryId} does not exist.";
     }
 }

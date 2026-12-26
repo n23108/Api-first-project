@@ -1,12 +1,13 @@
-﻿using Entities;
-using DTOs;
+﻿using DTOs;
+
 namespace Services
 {
     public interface ICategoriesService
     {
-        Task AddCategory(CategoriesDto category);
         Task<IEnumerable<CategoriesDto>> GetAllCategories();
-        Task<CategoriesDto> GetCategory(int id);
-        Task UpdateCategory(int id, CategoriesDto updateCategoryDetails);
+        Task<CategoriesDto?> GetCategory(int id);
+        Task<CategoriesDto> AddCategory(CategoriesDto newCategory);
+        Task<ServiceResult> UpdateCategory(int id, CategoriesDto updatedCategory);
+        Task<ServiceResult> DeleteCategory(int id);
     }
 }

@@ -2,59 +2,91 @@
 using DTOs;
 using Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Repositories
 {
     public class OrdersRepository : IOrdersRepository
     {
-        private readonly ManagementDbContext _mdc;
-
+        private readonly ManagementDbContext _dbContext;
         private readonly IMapper _mapper;
-        public OrdersRepository(ManagementDbContext mdc,IMapper mapper)
+
+        public OrdersRepository(ManagementDbContext dbContext, IMapper mapper)
         {
-            _mdc = mdc;
+            _dbContext = dbContext;
             _mapper = mapper;
         }
-        public async Task AddOrder(OrdersDto order)
+
+        public async Task<IEnumerable<OrderResponseDto>> GetAllOrders()
         {
-            var orderEntity = _mapper.Map<OrdersDto, Order>(order);
-            await _mdc.Orders.AddAsync(orderEntity);
-            await _mdc.SaveChangesAsync();
+            var orders = await _dbContext.Orders.AsNoTracking().Include(o => o.OrderItems).ToListAsync();
+            return _mapper.Map<IEnumerable<OrderResponseDto>>(orders);
         }
 
-        public async Task<OrdersDto> GetOrder(int id)
+        public async Task<OrderResponseDto?> GetOrder(int id)
         {
+            var order = await FindOrderWithItems(id);
+            return order == null ? null : _mapper.Map<OrderResponseDto>(order);
+        }
 
-            var order = await _mdc.Orders.FirstOrDefaultAsync(c => c.Id == id);
+        public async Task<bool> OrderExists(int id)
+        {
+            return await _dbContext.Orders.AnyAsync(o => o.Id == id);
+        }
+
+        public async Task<OrderResponseDto> AddOrder(OrderRequestDto newOrder, DateOnly date, decimal totalSum)
+        {
+            var order = _mapper.Map<Order>(newOrder);
+            order.Date = date;
+            order.TotalSum = totalSum;
+            await _dbContext.Orders.AddAsync(order);
+            await _dbContext.SaveChangesAsync();
+            return _mapper.Map<OrderResponseDto>(order);
+        }
+
+        public async Task<bool> ReplaceOrder(int id, OrderRequestDto replacement, decimal totalSum)
+        {
+            var order = await FindOrderWithItems(id);
             if (order == null)
-                throw new ArgumentNullException(nameof(order));
-            return _mapper.Map<Order, OrdersDto>(order);
-        }
-        public async Task<IEnumerable<OrdersDto>> GetAllOrders()
-        {
-           
-            var orders = await _mdc.Orders.ToListAsync();
-            if (orders == null)
-                throw new ArgumentNullException(nameof(orders));
-            return _mapper.Map<IEnumerable<Order>, IEnumerable<OrdersDto>>(orders);
-        }
-        public async Task UpdateOrder(int id, OrdersDto updateOrderDetails)
-        {
-            var enOrder=_mapper.Map<OrdersDto, Order>(updateOrderDetails);
-            var order = await _mdc.Orders.FirstOrDefaultAsync(c => c.Id == id);
-            if (order != null)
             {
-                order.UserId = enOrder.UserId;
-                order.TotalSum = enOrder.TotalSum;
-                order.Date = enOrder.Date;
-                await _mdc.SaveChangesAsync();
+                return false;
             }
+
+            _dbContext.OrderItems.RemoveRange(order.OrderItems);
+            order.OrderItems = _mapper.Map<List<OrderItem>>(replacement.OrderItems);
+            order.UserId = replacement.UserId;
+            order.TotalSum = totalSum;
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
 
+        public async Task<bool> UpdateTotal(int id, decimal totalSum)
+        {
+            var order = await _dbContext.Orders.FindAsync(id);
+            if (order == null)
+            {
+                return false;
+            }
+
+            order.TotalSum = totalSum;
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> DeleteOrder(int id)
+        {
+            var order = await FindOrderWithItems(id);
+            if (order == null)
+            {
+                return false;
+            }
+
+            _dbContext.OrderItems.RemoveRange(order.OrderItems);
+            _dbContext.Orders.Remove(order);
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
+        private Task<Order?> FindOrderWithItems(int id) =>
+            _dbContext.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == id);
     }
 }

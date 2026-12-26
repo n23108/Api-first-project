@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace DTOs
 {
-    public record CategoriesDto(int Id , string Name);
-
+    public record CategoriesDto(int Id, [Required, MaxLength(30)] string Name);
 }

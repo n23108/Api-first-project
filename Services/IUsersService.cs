@@ -1,11 +1,12 @@
-﻿using Entities;
-using DTOs;
+﻿using DTOs;
+
 namespace Services
 {
     public interface IUsersService
     {
-        Task AddUser(UserRequestDto user);
-        Task<UserResponseDto> GetUser(LoginUser loginUser);
-        Task UpdateUser(int id, UserRequestDto updateUserDetails);
+        Task<UserResponseDto?> GetUserById(int id);
+        Task<UserResponseDto?> Login(LoginRequestDto credentials);
+        Task<UserOperationResult> AddUser(UserRequestDto newUser);
+        Task<UserOperationResult> UpdateUser(int id, UserRequestDto updatedUser);
     }
 }

@@ -1,13 +1,6 @@
-﻿using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Entities;
-using Microsoft.EntityFrameworkCore;
-using AutoMapper;
-using DTOs;
+﻿using DTOs;
+using Repositories;
+
 namespace Services
 {
     public class CategoriesService : ICategoriesService
@@ -17,27 +10,29 @@ namespace Services
         public CategoriesService(ICategoriesRepository categoriesRepository)
         {
             _categoriesRepository = categoriesRepository;
-            
         }
 
-        public async Task AddCategory(CategoriesDto category)
+        public Task<IEnumerable<CategoriesDto>> GetAllCategories() => _categoriesRepository.GetAllCategories();
+
+        public Task<CategoriesDto?> GetCategory(int id) => _categoriesRepository.GetCategory(id);
+
+        public Task<CategoriesDto> AddCategory(CategoriesDto newCategory) => _categoriesRepository.AddCategory(newCategory);
+
+        public async Task<ServiceResult> UpdateCategory(int id, CategoriesDto updatedCategory)
         {
-            await _categoriesRepository.AddCategory(category);
+            var wasUpdated = await _categoriesRepository.UpdateCategory(id, updatedCategory);
+            return wasUpdated ? ServiceResult.Success() : ServiceResult.NotFound();
         }
 
-        public async Task<IEnumerable<CategoriesDto>> GetAllCategories()
+        public async Task<ServiceResult> DeleteCategory(int id)
         {
-            return await _categoriesRepository.GetAllCategories();
-        }
+            if (await _categoriesRepository.HasProducts(id))
+            {
+                return ServiceResult.Conflict("The category still has products.");
+            }
 
-        public async Task<CategoriesDto> GetCategory(int id)
-        {
-            return await _categoriesRepository.GetCategory(id);
-        }
-
-        public async Task UpdateCategory(int id, CategoriesDto updateCategoryDetails)
-        {
-            await _categoriesRepository.UpdateCategory(id, updateCategoryDetails);
+            var wasDeleted = await _categoriesRepository.DeleteCategory(id);
+            return wasDeleted ? ServiceResult.Success() : ServiceResult.NotFound();
         }
     }
 }

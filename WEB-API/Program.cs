@@ -1,10 +1,12 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
-using Repositories;
-using Services;
-using Microsoft.Extensions.Configuration;
 using NLog.Web;
-var builder = WebApplication.CreateBuilder(args);
+using Repositories;
+using services;
+using Services;
+using WEB_API;
 
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<IUsersService, UsersService>();
@@ -18,14 +20,21 @@ builder.Services.AddScoped<IOrdersService, OrdersService>();
 builder.Services.AddScoped<IOrdersRepository, OrdersRepository>();
 builder.Services.AddScoped<IOrderItemsRepository, OrderItemsRepository>();
 builder.Services.AddScoped<IOrderItemsService, OrderItemsService>();
+builder.Services.AddTransient<IOrderTotalCalculator, OrderTotalCalculator>();
+builder.Services.AddTransient<IRatingDL, RatingDL>();
+builder.Services.AddTransient<IRatingBL, RatingBL>();
+
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddDbContext<ManagementDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("home")),
-    ServiceLifetime.Transient);
+    options.UseSqlServer(builder.Configuration.GetConnectionString("home")));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Host.UseNLog();
-builder.Services.AddAutoMapper(typeof(WEB_API.Mapper).Assembly); var app = builder.Build();
+builder.Services.AddAutoMapper(typeof(WEB_API.Mapper).Assembly);
+
+var app = builder.Build();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -35,6 +44,17 @@ app.Logger.LogInformation("Starting WEB-API in {Environment} environment", app.E
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseFileServer();
+app.Map("/api",app2=>
+{
+    app2.UseErrorHandlingMiddleware();
+    app2.UseRouting();
+    app2.UseMiddleware<Middleware>();
+    app2.UseEndpoints(endpoints =>
+    {
+        endpoints.MapControllers();
+    });
+});
 
 app.UseAuthorization();
 

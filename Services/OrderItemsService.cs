@@ -1,42 +1,90 @@
 ﻿using DTOs;
 using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Entities;
-using Repositories;
+
 namespace Services
 {
+    // Every change to an order's items recalculates that order's total.
     public class OrderItemsService : IOrderItemsService
     {
-        private readonly IOrderItemsRepository _orderItemsRepository;
+        private const string UnknownProductError = "The product does not exist.";
 
-        public OrderItemsService(IOrderItemsRepository orderItemsRepository)
+        private readonly IOrderItemsRepository _orderItemsRepository;
+        private readonly IOrdersRepository _ordersRepository;
+        private readonly IOrderTotalCalculator _totalCalculator;
+
+        public OrderItemsService(
+            IOrderItemsRepository orderItemsRepository,
+            IOrdersRepository ordersRepository,
+            IOrderTotalCalculator totalCalculator)
         {
             _orderItemsRepository = orderItemsRepository;
-
+            _ordersRepository = ordersRepository;
+            _totalCalculator = totalCalculator;
         }
 
-        public async Task AddOrderItem(OrderItemsDto orderItem)
+        public async Task<ServiceResult<IEnumerable<OrderItemResponseDto>>> GetOrderItems(int orderId)
         {
-            await _orderItemsRepository.AddOrderItem(orderItem);
+            if (!await _ordersRepository.OrderExists(orderId))
+            {
+                return ServiceResult<IEnumerable<OrderItemResponseDto>>.NotFound();
+            }
+
+            var items = await _orderItemsRepository.GetOrderItems(orderId);
+            return ServiceResult<IEnumerable<OrderItemResponseDto>>.Success(items);
         }
 
-        public async Task<IEnumerable<OrderItemsDto>> GetAllOrderItems()
+        public Task<OrderItemResponseDto?> GetOrderItem(int orderId, int id) => _orderItemsRepository.GetOrderItem(orderId, id);
+
+        public async Task<ServiceResult<OrderItemResponseDto>> AddOrderItem(int orderId, OrderItemRequestDto newItem)
         {
-            return await _orderItemsRepository.GetAllOrderItems();
+            if (!await _ordersRepository.OrderExists(orderId))
+            {
+                return ServiceResult<OrderItemResponseDto>.NotFound();
+            }
+            if (!await ProductExists(newItem))
+            {
+                return ServiceResult<OrderItemResponseDto>.Invalid(UnknownProductError);
+            }
+
+            var createdItem = await _orderItemsRepository.AddOrderItem(orderId, newItem);
+            await RecalculateOrderTotal(orderId);
+            return ServiceResult<OrderItemResponseDto>.Success(createdItem);
         }
 
-        public async Task<OrderItemsDto> GetOrderItem(int id)
+        public async Task<ServiceResult> UpdateOrderItem(int orderId, int id, OrderItemRequestDto updatedItem)
         {
-            return await _orderItemsRepository.GetOrderItem(id);
+            if (!await ProductExists(updatedItem))
+            {
+                return ServiceResult.Invalid(UnknownProductError);
+            }
+            if (!await _orderItemsRepository.UpdateOrderItem(orderId, id, updatedItem))
+            {
+                return ServiceResult.NotFound();
+            }
+
+            await RecalculateOrderTotal(orderId);
+            return ServiceResult.Success();
         }
 
-        public async Task UpdateOrderItem(int id, OrderItemsDto updateOrderItemDetails)
+        public async Task<ServiceResult> DeleteOrderItem(int orderId, int id)
         {
-            await _orderItemsRepository.UpdateOrderItem(id, updateOrderItemDetails);
+            if (!await _orderItemsRepository.DeleteOrderItem(orderId, id))
+            {
+                return ServiceResult.NotFound();
+            }
+
+            await RecalculateOrderTotal(orderId);
+            return ServiceResult.Success();
+        }
+
+        private async Task<bool> ProductExists(OrderItemRequestDto item) =>
+            await _totalCalculator.CalculateTotal(new[] { item }) != null;
+
+        private async Task RecalculateOrderTotal(int orderId)
+        {
+            var items = await _orderItemsRepository.GetOrderItems(orderId);
+            var totalSum = await _totalCalculator.CalculateTotal(items.Select(i => new OrderItemRequestDto(i.ProductId, i.Quantity)));
+            await _ordersRepository.UpdateTotal(orderId, totalSum ?? 0m);
         }
     }
 }

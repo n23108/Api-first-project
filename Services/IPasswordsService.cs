@@ -4,4 +4,5 @@
     {
         PasswordResult EvaluatePassword(string password);
     }
+    
 }

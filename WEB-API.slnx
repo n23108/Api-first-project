@@ -17,4 +17,6 @@
     <BuildDependency Project="Entities/Entities.csproj" />
     <BuildDependency Project="services/services.csproj" />
   </Project>
+  <Project Path="Tests/WEB-API.Tests/WEB-API.Tests.csproj" />
+  <Project Path="Tests/WEB-API.IntegrationTests/WEB-API.IntegrationTests.csproj" />
 </Solution>

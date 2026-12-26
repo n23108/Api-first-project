@@ -3,27 +3,27 @@ using Services;
 
 namespace WEB_API.Controllers
 {
-    public class PasswordsController : Controller
+    [Route("api/passwords")]
+    [ApiController]
+    public class PasswordsController : ControllerBase
     {
-        private IPasswordsService _passwordsService;
+        private readonly IPasswordsService _passwordsService;
+
         public PasswordsController(IPasswordsService passwordsService)
         {
             _passwordsService = passwordsService;
         }
 
-        [Route("api/[controller]")]
+        // POST api/passwords
         [HttpPost]
-        public ActionResult Post([FromBody] string password)
+        public ActionResult<PasswordResult> Evaluate([FromBody] string password)
         {
             if (string.IsNullOrEmpty(password))
             {
                 return BadRequest();
             }
 
-            var result = _passwordsService.EvaluatePassword(password);
-
-            return Ok(result);
+            return Ok(_passwordsService.EvaluatePassword(password));
         }
     }
 }
-

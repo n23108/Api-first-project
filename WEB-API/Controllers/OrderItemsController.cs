@@ -1,54 +1,60 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Entities;
+﻿using DTOs;
+using Microsoft.AspNetCore.Mvc;
 using Services;
-using DTOs;
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace WEB_API.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/orders/{orderId}/items")]
     [ApiController]
     public class OrderItemsController : ControllerBase
     {
         private readonly IOrderItemsService _orderItemsService;
-        // GET: api/<OrderItemsController>
+
         public OrderItemsController(IOrderItemsService orderItemsService)
         {
             _orderItemsService = orderItemsService;
         }
 
-        // GET: api/<OrderItemsController>
+        // GET api/orders/5/items
         [HttpGet]
-        public async Task<IEnumerable<OrderItemsDto>> Get()
+        public async Task<ActionResult<IEnumerable<OrderItemResponseDto>>> GetAll(int orderId)
         {
-            return await _orderItemsService.GetAllOrderItems();
+            var result = await _orderItemsService.GetOrderItems(orderId);
+            return result.Status == ServiceStatus.Success
+                ? Ok(result.Value)
+                : this.ToErrorResult(result.Status, result.Error);
         }
 
-        // GET api/<OrderItemsController>/5
+        // GET api/orders/5/items/7
         [HttpGet("{id}")]
-        public async Task<OrderItemsDto> Get(int id)
+        public async Task<ActionResult<OrderItemResponseDto>> GetById(int orderId, int id)
         {
-            return await _orderItemsService.GetOrderItem(id);
+            var item = await _orderItemsService.GetOrderItem(orderId, id);
+            return item == null ? NotFound() : Ok(item);
         }
 
-        // POST api/<OrderItemsController>
+        // POST api/orders/5/items
         [HttpPost]
-        public async Task Post([FromBody] OrderItemsDto orderItem)
+        public async Task<ActionResult<OrderItemResponseDto>> Create(int orderId, [FromBody] OrderItemRequestDto newItem)
         {
-            await _orderItemsService.AddOrderItem(orderItem);
+            var result = await _orderItemsService.AddOrderItem(orderId, newItem);
+            return result.Status == ServiceStatus.Success
+                ? CreatedAtAction(nameof(GetById), new { orderId, id = result.Value!.Id }, result.Value)
+                : this.ToErrorResult(result.Status, result.Error);
         }
 
-        // PUT api/<OrderItemsController>/5
+        // PUT api/orders/5/items/7
         [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] OrderItemsDto orderItem)
+        public async Task<IActionResult> Update(int orderId, int id, [FromBody] OrderItemRequestDto updatedItem)
         {
-            await _orderItemsService.UpdateOrderItem(id, orderItem);
+            return this.ToNoContentResult(await _orderItemsService.UpdateOrderItem(orderId, id, updatedItem));
         }
 
-        // DELETE api/<OrderItemsController>/5
+        // DELETE api/orders/5/items/7
         [HttpDelete("{id}")]
-        public void Delete(int id)
+        public async Task<IActionResult> Delete(int orderId, int id)
         {
+            return this.ToNoContentResult(await _orderItemsService.DeleteOrderItem(orderId, id));
         }
     }
 }

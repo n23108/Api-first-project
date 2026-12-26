@@ -1,17 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Entities;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+﻿using DTOs;
+using Microsoft.AspNetCore.Mvc;
 using Services;
-using DTOs;
-
 
 namespace WEB_API.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/categories")]
     [ApiController]
-
-
     public class CategoriesController : ControllerBase
     {
         private readonly ICategoriesService _categoriesService;
@@ -21,38 +15,41 @@ namespace WEB_API.Controllers
             _categoriesService = categoriesService;
         }
 
-        // GET: api/<CategoriesController>
+        // GET api/categories
         [HttpGet]
-        public async Task<IEnumerable<CategoriesDto>> Get()
+        public async Task<ActionResult<IEnumerable<CategoriesDto>>> GetAll()
         {
-            return await _categoriesService.GetAllCategories();
+            return Ok(await _categoriesService.GetAllCategories());
         }
 
-        // GET api/<CategoriesController>/5
+        // GET api/categories/5
         [HttpGet("{id}")]
-        public async Task<CategoriesDto> Get(int id)
+        public async Task<ActionResult<CategoriesDto>> GetById(int id)
         {
-            return await _categoriesService.GetCategory(id);
+            var category = await _categoriesService.GetCategory(id);
+            return category == null ? NotFound() : Ok(category);
         }
 
-        // POST api/<CategoriesController>
+        // POST api/categories
         [HttpPost]
-        public async Task Post([FromBody] CategoriesDto category)
+        public async Task<ActionResult<CategoriesDto>> Create([FromBody] CategoriesDto newCategory)
         {
-            await _categoriesService.AddCategory(category);
+            var createdCategory = await _categoriesService.AddCategory(newCategory);
+            return CreatedAtAction(nameof(GetById), new { id = createdCategory.Id }, createdCategory);
         }
 
-        // PUT api/<CategoriesController>/5
+        // PUT api/categories/5
         [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] CategoriesDto category)
+        public async Task<IActionResult> Update(int id, [FromBody] CategoriesDto updatedCategory)
         {
-            await _categoriesService.UpdateCategory(id, category);
+            return this.ToNoContentResult(await _categoriesService.UpdateCategory(id, updatedCategory));
         }
 
-        // DELETE api/<CategoriesController>/5
+        // DELETE api/categories/5
         [HttpDelete("{id}")]
-        public void Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
+            return this.ToNoContentResult(await _categoriesService.DeleteCategory(id));
         }
     }
 }

@@ -1,39 +1,61 @@
-﻿using Entities;
-using DTOs;
+﻿using DTOs;
 using Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 namespace Services
 {
-    
-        public class UsersService : IUsersService
+    public class UsersService : IUsersService
+    {
+        private readonly IUserRepository _userRepository;
+        private readonly IPasswordsService _passwordsService;
+
+        public UsersService(IUserRepository userRepository, IPasswordsService passwordsService)
         {
-            IUserRepository _userRepository;
-            public   UsersService(IUserRepository userRepository)
+            _userRepository = userRepository;
+            _passwordsService = passwordsService;
+        }
+
+        public async Task<UserResponseDto?> GetUserById(int id)
+        {
+            return await _userRepository.GetUserById(id);
+        }
+
+        public async Task<UserResponseDto?> Login(LoginRequestDto credentials)
+        {
+            return await _userRepository.GetUserByCredentials(credentials.UserName, credentials.Password);
+        }
+
+        public async Task<UserOperationResult> AddUser(UserRequestDto newUser)
+        {
+            var passwordResult = _passwordsService.EvaluatePassword(newUser.Password);
+            if (!passwordResult.IsValid)
             {
-                this._userRepository = userRepository;
+                return UserOperationResult.WeakPassword(passwordResult);
             }
 
-
-            public async Task AddUser(UserRequestDto user)
+            if (await _userRepository.IsUserNameTaken(newUser.UserName))
             {
-                 await _userRepository.AddUser(user);
+                return UserOperationResult.UserNameTaken();
             }
 
-            public async Task<UserResponseDto> GetUser(LoginUser loginUser)
-            {
+            var createdUser = await _userRepository.AddUser(newUser);
+            return UserOperationResult.Succeeded(createdUser);
+        }
 
-                return await _userRepository.GetUser(loginUser);
+        public async Task<UserOperationResult> UpdateUser(int id, UserRequestDto updatedUser)
+        {
+            var passwordResult = _passwordsService.EvaluatePassword(updatedUser.Password);
+            if (!passwordResult.IsValid)
+            {
+                return UserOperationResult.WeakPassword(passwordResult);
             }
 
-            public async Task UpdateUser(int id, UserRequestDto updateUserDetails)
+            if (await _userRepository.IsUserNameTaken(updatedUser.UserName, excludedUserId: id))
             {
-                await _userRepository.UpdateUser(id, updateUserDetails);
+                return UserOperationResult.UserNameTaken();
             }
+
+            var wasUpdated = await _userRepository.UpdateUser(id, updatedUser);
+            return wasUpdated ? UserOperationResult.Succeeded() : UserOperationResult.NotFound();
         }
     }
-
-
+}

@@ -1,4 +1,5 @@
-﻿const Register = async () => {
+
+const Register = async () => {
 
     const user = {
         userName: document.querySelector(".uname").value,
@@ -8,7 +9,7 @@
 
     };
 
-    const responsePost = await fetch('api/User', {
+    const responsePost = await fetch('api/users', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -18,6 +19,11 @@
     
     if (responsePost.status == 400) {
         alert("סיסמה חלשה מידי אנא בחר אחת חזקה יותר");
+        return;
+    }
+
+    if (responsePost.status == 409) {
+        alert("שם המשתמש כבר תפוס, אנא בחר שם אחר");
         return;
     }
 
@@ -36,23 +42,24 @@ const LogIn = async () => {
         password: document.querySelector(".lid").value,
     }
 
-    const response = await fetch('api/User/Login', {
+    const response = await fetch('api/users/login', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify(postData)
     })
-    if (response.status === 200)
+    if (response.ok)
         alert("Login successful!");
     else
-        alert("Login failed, user not found.")
+        alert("Login failed, wrong user name or password.")
 }
 const CheckPassword = async () => {
     const password = document.querySelector(".id").value;
     const strengthView = document.querySelector(".passwordStrength");
     const result = zxcvbn(password);
     const score = result.score;
+    console.log("הציון שהתקבל הוא:", score); 
     strengthView.value = score;
 
     try {

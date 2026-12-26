@@ -2,58 +2,68 @@
 using DTOs;
 using Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Repositories
 {
     public class OrderItemsRepository : IOrderItemsRepository
     {
-        private readonly ManagementDbContext _mdc;
-
+        private readonly ManagementDbContext _dbContext;
         private readonly IMapper _mapper;
-        public OrderItemsRepository(ManagementDbContext mdc, IMapper mapper)
+
+        public OrderItemsRepository(ManagementDbContext dbContext, IMapper mapper)
         {
-            _mdc = mdc;
+            _dbContext = dbContext;
             _mapper = mapper;
         }
-        public async Task AddOrderItem(OrderItemsDto orderItem)
+
+        public async Task<IEnumerable<OrderItemResponseDto>> GetOrderItems(int orderId)
         {
-            var orderItemEntity = _mapper.Map<OrderItemsDto, OrderItem>(orderItem);
-            await _mdc.OrderItems.AddAsync(orderItemEntity);
-            await _mdc.SaveChangesAsync();
+            var items = await _dbContext.OrderItems.AsNoTracking().Where(i => i.OrderId == orderId).ToListAsync();
+            return _mapper.Map<IEnumerable<OrderItemResponseDto>>(items);
         }
 
-        public async Task<OrderItemsDto> GetOrderItem(int id)
+        public async Task<OrderItemResponseDto?> GetOrderItem(int orderId, int id)
         {
+            var item = await FindItemInOrder(orderId, id);
+            return item == null ? null : _mapper.Map<OrderItemResponseDto>(item);
+        }
 
-            var orderItem = await _mdc.OrderItems.FirstOrDefaultAsync(c => c.Id == id);
-            if (orderItem == null)
-                throw new ArgumentNullException(nameof(orderItem));
-            var orderItemDto = _mapper.Map<OrderItem, OrderItemsDto>(orderItem);
-            return orderItemDto;
-        }
-        public async Task<IEnumerable<OrderItemsDto>> GetAllOrderItems()
+        public async Task<OrderItemResponseDto> AddOrderItem(int orderId, OrderItemRequestDto newItem)
         {
-            var orderItems = await _mdc.OrderItems.ToListAsync();
-            if (orderItems == null)
-                throw new ArgumentNullException(nameof(orderItems));
-            var orderItemsDto = _mapper.Map<IEnumerable<OrderItem>, IEnumerable<OrderItemsDto>>(orderItems);
-            return orderItemsDto;
+            var item = _mapper.Map<OrderItem>(newItem);
+            item.OrderId = orderId;
+            await _dbContext.OrderItems.AddAsync(item);
+            await _dbContext.SaveChangesAsync();
+            return _mapper.Map<OrderItemResponseDto>(item);
         }
-        public async Task UpdateOrderItem(int id, OrderItemsDto updateOrderItemDetails)
+
+        public async Task<bool> UpdateOrderItem(int orderId, int id, OrderItemRequestDto updatedItem)
         {
-            var orderItem = _mapper.Map<OrderItemsDto, OrderItem>(updateOrderItemDetails);
-            var existingOrderItem = await _mdc.OrderItems.FirstOrDefaultAsync(c => c.Id == id);
-            if (existingOrderItem != null)
+            var item = await FindItemInOrder(orderId, id);
+            if (item == null)
             {
-                existingOrderItem.ProductId = orderItem.ProductId;
-                existingOrderItem.Quantity = orderItem.Quantity;
-                await _mdc.SaveChangesAsync();
+                return false;
             }
+
+            _mapper.Map(updatedItem, item);
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
+
+        public async Task<bool> DeleteOrderItem(int orderId, int id)
+        {
+            var item = await FindItemInOrder(orderId, id);
+            if (item == null)
+            {
+                return false;
+            }
+
+            _dbContext.OrderItems.Remove(item);
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
+        private Task<OrderItem?> FindItemInOrder(int orderId, int id) =>
+            _dbContext.OrderItems.FirstOrDefaultAsync(i => i.Id == id && i.OrderId == orderId);
     }
 }

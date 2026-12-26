@@ -2,53 +2,74 @@
 using DTOs;
 using Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Repositories
 {
     public class CategoriesRepository : ICategoriesRepository
     {
-        private readonly ManagementDbContext _mdc;
-
+        private readonly ManagementDbContext _dbContext;
         private readonly IMapper _mapper;
-        public CategoriesRepository(ManagementDbContext mdc, IMapper mapper)
+
+        public CategoriesRepository(ManagementDbContext dbContext, IMapper mapper)
         {
-            _mdc = mdc;
+            _dbContext = dbContext;
             _mapper = mapper;
         }
-        public async Task AddCategory(CategoriesDto category)
-        {
-            var categoryEntity = _mapper.Map< CategoriesDto, Category>(category);
-            await _mdc.Categories.AddAsync(categoryEntity);
-            await _mdc.SaveChangesAsync();
-        }
 
-        public async Task<CategoriesDto> GetCategory(int id)
-        {
-
-            var category = await _mdc.Categories.FirstOrDefaultAsync(c => c.Id == id);
-            var categoryDto = _mapper.Map<Category,CategoriesDto>(category);
-            return categoryDto;
-        }
         public async Task<IEnumerable<CategoriesDto>> GetAllCategories()
         {
-            var categories = await _mdc.Categories.ToListAsync();
-            var categoriesDto = _mapper.Map<IEnumerable<Category>, IEnumerable<CategoriesDto>>(categories);
-            return categoriesDto;
+            var categories = await _dbContext.Categories.AsNoTracking().ToListAsync();
+            return _mapper.Map<IEnumerable<CategoriesDto>>(categories);
         }
-        public async Task UpdateCategory(int id, CategoriesDto updateCategoryDetails)
+
+        public async Task<CategoriesDto?> GetCategory(int id)
         {
-            var cat=_mapper.Map<CategoriesDto, Category>(updateCategoryDetails);
-            var category = await _mdc.Categories.FirstOrDefaultAsync(c => c.Id == id);
-            if (category != null)
+            var category = await _dbContext.Categories.FindAsync(id);
+            return category == null ? null : _mapper.Map<CategoriesDto>(category);
+        }
+
+        public async Task<bool> CategoryExists(int id)
+        {
+            return await _dbContext.Categories.AnyAsync(c => c.Id == id);
+        }
+
+        public async Task<bool> HasProducts(int id)
+        {
+            return await _dbContext.Products.AnyAsync(p => p.CategoryId == id);
+        }
+
+        public async Task<CategoriesDto> AddCategory(CategoriesDto newCategory)
+        {
+            var category = _mapper.Map<Category>(newCategory);
+            await _dbContext.Categories.AddAsync(category);
+            await _dbContext.SaveChangesAsync();
+            return _mapper.Map<CategoriesDto>(category);
+        }
+
+        public async Task<bool> UpdateCategory(int id, CategoriesDto updatedCategory)
+        {
+            var category = await _dbContext.Categories.FindAsync(id);
+            if (category == null)
             {
-                category.CategoryName = cat.CategoryName;
-                await _mdc.SaveChangesAsync();
+                return false;
             }
+
+            _mapper.Map(updatedCategory, category);
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> DeleteCategory(int id)
+        {
+            var category = await _dbContext.Categories.FindAsync(id);
+            if (category == null)
+            {
+                return false;
+            }
+
+            _dbContext.Categories.Remove(category);
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
     }
 }

@@ -1,49 +1,60 @@
-﻿using Entities;
+﻿using AutoMapper;
 using DTOs;
-using System.Text.Json;
-using System.Threading.Tasks;
+using Entities;
 using Microsoft.EntityFrameworkCore;
-using AutoMapper;
+
 namespace Repositories
 {
     public class UserRepository : IUserRepository
     {
-        private readonly ManagementDbContext _mdc;
-
+        private readonly ManagementDbContext _dbContext;
         private readonly IMapper _mapper;
-        public UserRepository(ManagementDbContext mdc,IMapper mapper)
+
+        public UserRepository(ManagementDbContext dbContext, IMapper mapper)
         {
-            _mdc = mdc;
+            _dbContext = dbContext;
             _mapper = mapper;
         }
-        public async Task AddUser(UserRequestDto user)         
+
+        public async Task<UserResponseDto?> GetUserById(int id)
         {
-            var userExists =_mapper.Map<UserRequestDto, User>(user);
-            await _mdc.Users.AddAsync(userExists);
-            await _mdc.SaveChangesAsync();
+            var user = await _dbContext.Users.FindAsync(id);
+            return user == null ? null : _mapper.Map<UserResponseDto>(user);
         }
 
-        public async Task<UserResponseDto> GetUser(LoginUser loginUser)
+        // TODO: passwords are stored in plain text; hash them once the password column is widened.
+        public async Task<UserResponseDto?> GetUserByCredentials(string userName, string password)
         {
-            
-            var user = await _mdc.Users.FirstOrDefaultAsync(u => u.UserName == loginUser.UserName && u.Password == loginUser.Password);
-            var userDetails = _mapper.Map<User, UserResponseDto>(user);
-            return userDetails;
+            var user = await _dbContext.Users
+                .FirstOrDefaultAsync(u => u.UserName == userName && u.Password == password);
+            return user == null ? null : _mapper.Map<UserResponseDto>(user);
         }
 
-        public async Task UpdateUser(int id, UserRequestDto updateUserDetails)
+        public async Task<bool> IsUserNameTaken(string userName, int? excludedUserId = null)
         {
-            var userExists =_mapper.Map<UserRequestDto, User>(updateUserDetails);
-            var user = await _mdc.Users.FirstOrDefaultAsync(u => u.Id == id);
-            if (user != null)
+            return await _dbContext.Users
+                .AnyAsync(u => u.UserName == userName && u.Id != excludedUserId);
+        }
+
+        public async Task<UserResponseDto> AddUser(UserRequestDto newUser)
+        {
+            var user = _mapper.Map<User>(newUser);
+            await _dbContext.Users.AddAsync(user);
+            await _dbContext.SaveChangesAsync();
+            return _mapper.Map<UserResponseDto>(user);
+        }
+
+        public async Task<bool> UpdateUser(int id, UserRequestDto updatedUser)
+        {
+            var user = await _dbContext.Users.FindAsync(id);
+            if (user == null)
             {
-                user.UserName = userExists.UserName;
-                user.Password = userExists.Password;
-                user.FirstName = userExists.FirstName;
-                user.LastName = userExists.LastName;
-                await _mdc.SaveChangesAsync();
+                return false;
             }
+
+            _mapper.Map(updatedUser, user);
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
     }
 }
-

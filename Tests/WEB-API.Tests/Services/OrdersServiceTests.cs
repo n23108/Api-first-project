@@ -99,7 +99,7 @@ namespace WEB_API.Tests.Services
         }
 
         private void GivenUserExists() =>
-            _userRepositoryMock.Setup(r => r.GetUserById(2)).ReturnsAsync(new UserResponseDto(2, "esty", "Esty", "Spiegel"));
+            _userRepositoryMock.Setup(r => r.GetUserById(2)).ReturnsAsync(new UserResponseDto(2, "nomi", "Nomi", "Halperin"));
 
         private sealed class FixedTimeProvider : TimeProvider
         {

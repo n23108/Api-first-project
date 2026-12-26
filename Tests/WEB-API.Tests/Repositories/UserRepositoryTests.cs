@@ -21,12 +21,12 @@ namespace WEB_API.Tests.Repositories
         [Fact]
         public async Task AddUser_ValidUser_ReturnsUserWithNewId()
         {
-            var newUser = new UserRequestDto("esty", "Str0ng!Pass#2026", "Esty", "Spiegel");
+            var newUser = new UserRequestDto("nomi", "Str0ng!Pass#2026", "Nomi", "Halperin");
 
             var createdUser = await _repository.AddUser(newUser);
 
             Assert.True(createdUser.Id > 0);
-            Assert.Equal(new UserResponseDto(createdUser.Id, "esty", "Esty", "Spiegel"), createdUser);
+            Assert.Equal(new UserResponseDto(createdUser.Id, "nomi", "Nomi", "Halperin"), createdUser);
         }
 
         [Fact]
@@ -40,10 +40,10 @@ namespace WEB_API.Tests.Repositories
         [Fact]
         public async Task GetUserByCredentials_WrongPassword_ReturnsNull()
         {
-            _dbContext.Users.Add(new User { UserName = "esty", Password = "Str0ng!Pass#2026", FirstName = "Esty", LastName = "Spiegel" });
+            _dbContext.Users.Add(new User { UserName = "nomi", Password = "Str0ng!Pass#2026", FirstName = "Nomi", LastName = "Halperin" });
             await _dbContext.SaveChangesAsync();
 
-            var result = await _repository.GetUserByCredentials("esty", "wrong");
+            var result = await _repository.GetUserByCredentials("nomi", "wrong");
 
             Assert.Null(result);
         }
@@ -51,7 +51,7 @@ namespace WEB_API.Tests.Repositories
         [Fact]
         public async Task UpdateUser_MissingUser_ReturnsFalse()
         {
-            var changes = new UserRequestDto("esty", "Str0ng!Pass#2026", "Esty", "Spiegel");
+            var changes = new UserRequestDto("nomi", "Str0ng!Pass#2026", "Nomi", "Halperin");
 
             var wasUpdated = await _repository.UpdateUser(99, changes);
 

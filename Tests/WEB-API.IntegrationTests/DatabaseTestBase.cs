@@ -42,7 +42,7 @@ namespace WEB_API.IntegrationTests
             return await dbContext.Set<TEntity>().FindAsync(id);
         }
 
-        protected Task<User> InsertUser(string userName = "esty", string password = "Str0ng!Pass#2026") =>
+        protected Task<User> InsertUser(string userName = "nomi", string password = "Str0ng!Pass#2026") =>
             Insert(new User { UserName = userName, Password = password, FirstName = "First", LastName = "Last" });
 
         protected Task<Category> InsertCategory(string name = "Rings") =>

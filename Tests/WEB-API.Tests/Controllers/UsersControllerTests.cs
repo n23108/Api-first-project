@@ -13,8 +13,8 @@ namespace WEB_API.Tests.Controllers
         private readonly Mock<IUsersService> _usersServiceMock = new();
         private readonly UsersController _controller;
 
-        private static readonly UserRequestDto ValidRequest = new("esty", "Str0ng!Pass#2026", "Esty", "Spiegel");
-        private static readonly UserResponseDto SavedUser = new(5, "esty", "Esty", "Spiegel");
+        private static readonly UserRequestDto ValidRequest = new("nomi", "Str0ng!Pass#2026", "Nomi", "Halperin");
+        private static readonly UserResponseDto SavedUser = new(5, "nomi", "Nomi", "Halperin");
 
         public UsersControllerTests()
         {
@@ -80,7 +80,7 @@ namespace WEB_API.Tests.Controllers
         [Fact]
         public async Task Login_CorrectCredentials_ReturnsOkWithUser()
         {
-            var credentials = new LoginRequestDto("esty", "Str0ng!Pass#2026");
+            var credentials = new LoginRequestDto("nomi", "Str0ng!Pass#2026");
             _usersServiceMock.Setup(s => s.Login(credentials)).ReturnsAsync(SavedUser);
 
             var response = await _controller.Login(credentials);
@@ -92,7 +92,7 @@ namespace WEB_API.Tests.Controllers
         [Fact]
         public async Task Login_WrongCredentials_ReturnsUnauthorized()
         {
-            var credentials = new LoginRequestDto("esty", "wrong");
+            var credentials = new LoginRequestDto("nomi", "wrong");
             _usersServiceMock.Setup(s => s.Login(credentials)).ReturnsAsync((UserResponseDto?)null);
 
             var response = await _controller.Login(credentials);

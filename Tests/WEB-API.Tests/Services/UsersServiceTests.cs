@@ -12,7 +12,7 @@ namespace WEB_API.Tests.Services
         private readonly Mock<IPasswordsService> _passwordsServiceMock = new();
         private readonly UsersService _service;
 
-        private static readonly UserRequestDto Request = new("esty", "any-password", "Esty", "Spiegel");
+        private static readonly UserRequestDto Request = new("nomi", "any-password", "Nomi", "Halperin");
         private static readonly PasswordResult StrongPassword = new() { IsValid = true, Score = 4 };
         private static readonly PasswordResult WeakPassword = new() { IsValid = false, Score = 0 };
 
@@ -48,7 +48,7 @@ namespace WEB_API.Tests.Services
         [Fact]
         public async Task AddUser_ValidUser_SavesAndReturnsCreatedUser()
         {
-            var createdUser = new UserResponseDto(5, "esty", "Esty", "Spiegel");
+            var createdUser = new UserResponseDto(5, "nomi", "Nomi", "Halperin");
             _passwordsServiceMock.Setup(p => p.EvaluatePassword(Request.Password)).Returns(StrongPassword);
             _userRepositoryMock.Setup(r => r.IsUserNameTaken(Request.UserName, null)).ReturnsAsync(false);
             _userRepositoryMock.Setup(r => r.AddUser(Request)).ReturnsAsync(createdUser);
@@ -96,11 +96,11 @@ namespace WEB_API.Tests.Services
         [Fact]
         public async Task Login_AnyCredentials_PassesThemToRepository()
         {
-            var credentials = new LoginRequestDto("esty", "secret");
+            var credentials = new LoginRequestDto("nomi", "secret");
 
             await _service.Login(credentials);
 
-            _userRepositoryMock.Verify(r => r.GetUserByCredentials("esty", "secret"), Times.Once);
+            _userRepositoryMock.Verify(r => r.GetUserByCredentials("nomi", "secret"), Times.Once);
         }
     }
 }

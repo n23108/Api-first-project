@@ -4,7 +4,7 @@ document.querySelector(".userName").value = obj.userName
 document.querySelector(".pass").value = ""
 document.querySelector(".finame").value = obj.firstName
 document.querySelector(".laname").value = obj.lastName
-const Update = async () => {
+const update = async () => {
     const userToUpdate = {
         userName: document.querySelector(".userName").value,
         password: document.querySelector(".pass").value,

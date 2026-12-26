@@ -14,9 +14,9 @@ namespace Services
             _categoriesRepository = categoriesRepository;
         }
 
-        public Task<PagedResult<ProductsDto>> GetProducts(ProductSearchQuery query) => _productRepository.GetProducts(query);
+        public async Task<PagedResult<ProductsDto>> GetProducts(ProductSearchQuery query) => await _productRepository.GetProducts(query);
 
-        public Task<ProductsDto?> GetProduct(int id) => _productRepository.GetProduct(id);
+        public async Task<ProductsDto?> GetProduct(int id) => await _productRepository.GetProduct(id);
 
         public async Task<ServiceResult<ProductsDto>> AddProduct(ProductsDto newProduct)
         {

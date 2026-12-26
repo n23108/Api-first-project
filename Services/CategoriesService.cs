@@ -12,11 +12,11 @@ namespace Services
             _categoriesRepository = categoriesRepository;
         }
 
-        public Task<IEnumerable<CategoriesDto>> GetAllCategories() => _categoriesRepository.GetAllCategories();
+        public async Task<IEnumerable<CategoriesDto>> GetAllCategories() => await _categoriesRepository.GetAllCategories();
 
-        public Task<CategoriesDto?> GetCategory(int id) => _categoriesRepository.GetCategory(id);
+        public async Task<CategoriesDto?> GetCategory(int id) => await _categoriesRepository.GetCategory(id);
 
-        public Task<CategoriesDto> AddCategory(CategoriesDto newCategory) => _categoriesRepository.AddCategory(newCategory);
+        public async Task<CategoriesDto> AddCategory(CategoriesDto newCategory) => await _categoriesRepository.AddCategory(newCategory);
 
         public async Task<ServiceResult> UpdateCategory(int id, CategoriesDto updatedCategory)
         {

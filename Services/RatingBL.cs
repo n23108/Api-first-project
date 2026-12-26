@@ -1,7 +1,6 @@
 ﻿using DTOs;
 using Entities;
 using Repositories;
-using Repositories;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +17,6 @@ namespace services
         }
       
 
-        public Task<Rating> AddRating(Rating newRating) => _ratingDL.AddRating(newRating);
+        public async Task<Rating> AddRating(Rating newRating) => await _ratingDL.AddRating(newRating);
     }
 }

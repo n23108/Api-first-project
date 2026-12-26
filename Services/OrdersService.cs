@@ -24,9 +24,9 @@ namespace Services
             _timeProvider = timeProvider;
         }
 
-        public Task<IEnumerable<OrderResponseDto>> GetAllOrders() => _ordersRepository.GetAllOrders();
+        public async Task<IEnumerable<OrderResponseDto>> GetAllOrders() => await _ordersRepository.GetAllOrders();
 
-        public Task<OrderResponseDto?> GetOrder(int id) => _ordersRepository.GetOrder(id);
+        public async Task<OrderResponseDto?> GetOrder(int id) => await _ordersRepository.GetOrder(id);
 
         public async Task<ServiceResult<OrderResponseDto>> AddOrder(OrderRequestDto newOrder)
         {

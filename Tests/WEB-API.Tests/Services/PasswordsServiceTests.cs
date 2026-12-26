@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Services;
 using Xunit;
 
@@ -5,7 +6,9 @@ namespace WEB_API.Tests.Services
 {
     public class PasswordsServiceTests
     {
-        private readonly PasswordsService _service = new();
+        private readonly PasswordsService _service = new(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["PasswordSettings:MinimumScore"] = "3" })
+            .Build());
 
         [Theory]
         [InlineData("")]

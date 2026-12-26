@@ -33,7 +33,7 @@ namespace Services
             return ServiceResult<IEnumerable<OrderItemResponseDto>>.Success(items);
         }
 
-        public Task<OrderItemResponseDto?> GetOrderItem(int orderId, int id) => _orderItemsRepository.GetOrderItem(orderId, id);
+        public async Task<OrderItemResponseDto?> GetOrderItem(int orderId, int id) => await _orderItemsRepository.GetOrderItem(orderId, id);
 
         public async Task<ServiceResult<OrderItemResponseDto>> AddOrderItem(int orderId, OrderItemRequestDto newItem)
         {

@@ -3,19 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Zxcvbn;
 
 namespace Services
 {
-    public class PasswordResult
-    {
-        public bool IsValid { get; set; }
-        public int Score { get; set; }
-        public string Message { get; set; } = string.Empty;
-    }
     public class PasswordsService : IPasswordsService
     {
-        private const int MinimumValidScore = 3;
+        private readonly int _minimumValidScore;
+
+        public PasswordsService(IConfiguration configuration)
+        {
+            _minimumValidScore = int.Parse(configuration["PasswordSettings:MinimumScore"] ?? "3");
+        }
 
         public PasswordResult EvaluatePassword(string password)
         {
@@ -32,7 +32,7 @@ namespace Services
             var result = Core.EvaluatePassword(password);
             int score = result.Score;
 
-            if (score < MinimumValidScore)
+            if (score < _minimumValidScore)
             {
                 return new PasswordResult
                 {

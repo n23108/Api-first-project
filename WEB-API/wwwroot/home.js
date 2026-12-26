@@ -1,5 +1,5 @@
 
-const Register = async () => {
+const register = async () => {
 
     const user = {
         userName: document.querySelector(".uname").value,
@@ -36,7 +36,7 @@ const Register = async () => {
     }
 
 }
-const LogIn = async () => {
+const logIn = async () => {
     const postData = {
         userName: document.querySelector(".luname").value,
         password: document.querySelector(".lid").value,
@@ -54,7 +54,7 @@ const LogIn = async () => {
     else
         alert("Login failed, wrong user name or password.")
 }
-const CheckPassword = async () => {
+const checkPassword = async () => {
     const password = document.querySelector(".id").value;
     const strengthView = document.querySelector(".passwordStrength");
     const result = zxcvbn(password);
